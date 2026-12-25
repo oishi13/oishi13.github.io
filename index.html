@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开启人生 · 人设生成助手</title>
+<style>
+:root{
+  --ink:#5b3f49;
+  --ink-2:#8a6a76;
+  --rose:#c07f96;
+  --rose-deep:#a05c76;
+  --rose-soft:#f0d6df;
+  --gold:#c8a36a;
+  --paper:rgba(255,255,255,.62);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1000px 520px at 12% -8%, #fdeef4 0%, rgba(253,238,244,0) 62%),
+    radial-gradient(900px 460px at 92% 4%, #fbf2e4 0%, rgba(251,242,228,0) 56%),
+    linear-gradient(180deg,#fdf8f9 0%,#f9edf1 100%);
+  min-height:100vh;
+  -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;}
+
+/* SECTION: petals */
+.petals{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.petal{position:absolute;top:-7vh;border-radius:70% 0 70% 0;background:linear-gradient(135deg,rgba(224,148,176,.55),rgba(241,202,216,.32));animation:fall linear infinite;}
+@keyframes fall{
+  0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0;}
+  12%{opacity:.85;}
+  100%{transform:translate3d(7vw,114vh,0) rotate(420deg);opacity:0;}
+}
+@media (prefers-reduced-motion: reduce){ .petal{animation:none;display:none;} }
+
+/* SECTION: screens */
+.screen{display:none;position:relative;z-index:1;}
+.screen.active{display:block;}
+
+/* SECTION: landing */
+#screen-landing.active{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:26px 16px 34px;}
+.landing-inner{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;max-width:560px;width:100%;}
+.landing-eyebrow{font-size:11px;letter-spacing:.42em;color:#bd90a1;text-transform:uppercase;padding-left:.42em;}
+.landing-title{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-weight:600;font-size:clamp(30px,8vw,46px);letter-spacing:.22em;margin:2px 0 0;color:#8f4d67;padding-left:.22em;}
+.landing-sub{margin:0 0 6px;font-size:13px;color:#a88a94;letter-spacing:.06em;}
+.card{width:min(44vh,86vw);height:min(66vh,129vw);border:0;padding:0;background:none;cursor:pointer;perspective:1200px;-webkit-tap-highlight-color:transparent;}
+.card-inner{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;height:100%;border-radius:16px;overflow:hidden;
+  background:radial-gradient(circle at 50% 36%, rgba(255,242,246,.5) 0%, rgba(255,242,246,0) 58%),
+    linear-gradient(155deg,#e2a6ba 0%, #cb8299 42%, #ae637f 100%);
+  box-shadow:0 24px 50px rgba(150,80,105,.28), inset 0 0 0 1px rgba(255,255,255,.28);
+  transition:transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .5s ease;
+}
+.card:hover .card-inner{transform:translateY(-6px);box-shadow:0 32px 60px rgba(150,80,105,.32), inset 0 0 0 1px rgba(255,255,255,.34);}
+.card:active .card-inner{transform:translateY(-2px) scale(.994);}
+.card-inner::before{content:"";position:absolute;inset:14px;border-radius:8px;border:1px solid rgba(255,235,200,.55);box-shadow:inset 0 0 0 3px rgba(255,235,200,.1);pointer-events:none;z-index:1;}
+.card-inner::after{content:"";position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,240,210,.3) 1px, transparent 1.2px), radial-gradient(rgba(255,240,210,.16) 1px, transparent 1.2px);
+  background-size:26px 26px, 26px 26px;background-position:0 0,13px 13px;pointer-events:none;z-index:0;}
+.card-corner{position:absolute;width:clamp(20px,6%,34px);height:clamp(20px,6%,34px);border:1px solid rgba(255,236,202,.7);z-index:3;}
+.card-corner.tl{top:26px;left:26px;border-right:0;border-bottom:0;border-top-left-radius:6px;}
+.card-corner.tr{top:26px;right:26px;border-left:0;border-bottom:0;border-top-right-radius:6px;}
+.card-corner.bl{bottom:26px;left:26px;border-right:0;border-top:0;border-bottom-left-radius:6px;}
+.card-corner.br{bottom:26px;right:26px;border-left:0;border-top:0;border-bottom-right-radius:6px;}
+.card-emblem{width:64%;height:auto;position:relative;z-index:2;filter:drop-shadow(0 6px 14px rgba(120,50,75,.25));}
+.card-word{margin-top:5%;font-family:"Songti SC","STSong",serif;font-size:clamp(12px,2.3vh,19px);letter-spacing:.5em;color:rgba(255,246,224,.92);padding-left:.5em;z-index:2;}
+.card-wordsub{margin-top:7px;font-size:9px;letter-spacing:.42em;color:rgba(255,238,205,.6);z-index:2;padding-left:.42em;}
+.landing-hint{margin:2px 0 0;font-size:12px;color:#b2909d;letter-spacing:.14em;}
+
+/* SECTION: topbar */
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 16px;position:sticky;top:0;z-index:20;
+  background:rgba(253,246,248,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.back-btn{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid #efd3dd;background:rgba(255,255,255,.86);color:var(--rose-deep);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,transform .2s;}
+.back-btn:hover{background:#fff;transform:translateX(-2px);}
+.topbar-text{min-width:0;}
+.topbar-text h2{margin:0;font-family:"Songti SC","STSong",serif;font-size:20px;letter-spacing:.18em;color:#8f4d67;font-weight:600;}
+.topbar-text p{margin:2px 0 0;font-size:12px;color:#a98b96;letter-spacing:.04em;}
+
+/* SECTION: menu */
+.menu-wrap{max-width:720px;margin:0 auto;padding:6px 18px 48px;}
+.menu-title{font-family:"Songti SC","STSong",serif;font-size:clamp(24px,5.2vw,32px);letter-spacing:.12em;color:#8f4d67;margin:12px 0 10px;font-weight:600;}
+.menu-sub{margin:0 0 22px;font-size:14px;line-height:1.85;color:#9c7d88;}
+.menu-list{display:flex;flex-direction:column;gap:14px;}
+.menu-item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;text-align:left;padding:18px 20px;border-radius:20px;
+  border:1px solid rgba(235,205,215,.85);background:rgba(255,255,255,.66);cursor:pointer;box-shadow:0 10px 28px rgba(180,120,140,.08);
+  transition:transform .25s ease, background .25s ease, box-shadow .25s ease;-webkit-tap-highlight-color:transparent;}
+.menu-item:hover{background:#fff;transform:translateY(-3px);box-shadow:0 16px 32px rgba(180,120,140,.14);}
+.menu-index{font-family:"Songti SC",serif;font-size:22px;color:#d09eb2;letter-spacing:.04em;}
+.menu-body{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.menu-name{font-family:"Songti SC","STSong",serif;font-size:22px;letter-spacing:.2em;color:#8f4d67;}
+.menu-desc{font-size:13px;line-height:1.65;color:#9b7c87;}
+.menu-arrow{font-size:18px;color:#c48ea3;}
+
+/* SECTION: self (tag picker) */
+#screen-self.active{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;}
+.self-main{flex:1;min-height:0;display:flex;gap:14px;width:100%;max-width:1180px;margin:0 auto;padding:0 16px 12px;}
+.cat-nav{flex:0 0 174px;width:174px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 4px 10px 0;scrollbar-width:thin;}
+.cat-item{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:10px 12px;border-radius:12px;
+  border:1px solid transparent;background:rgba(255,255,255,.52);color:#7c5c67;font-size:14px;line-height:1.3;text-align:left;cursor:pointer;transition:background .2s,color .2s;}
+.cat-item:hover{background:rgba(255,255,255,.85);}
+.cat-item.active{background:#fff;border-color:#eccfd9;color:var(--rose-deep);box-shadow:0 6px 16px rgba(190,120,145,.12);}
+.cat-badge{flex:0 0 auto;font-size:11px;color:#a86b84;background:#f9e4ec;border-radius:999px;padding:1px 6px;}
+.tag-panel{flex:1;min-width:0;display:flex;flex-direction:column;background:rgba(255,255,255,.55);border-radius:18px;padding:16px 14px 10px;}
+.tag-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-left:2px;}
+.tag-head h3{margin:0;font-family:"Songti SC","STSong",serif;font-size:19px;letter-spacing:.1em;color:#8f4d67;font-weight:600;}
+.tag-hint{font-size:12px;color:#b2909d;}
+.tag-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;align-content:start;padding:2px 2px 8px;scrollbar-width:thin;}
+.tag{min-height:44px;border-radius:999px;border:1px solid #efd8e1;background:#fff;color:#7a5a65;font-size:14px;cursor:pointer;padding:0 10px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .2s,color .2s,box-shadow .2s,transform .2s;-webkit-tap-highlight-color:transparent;}
+.tag:hover{border-color:#e6c2d1;}
+.tag.on{background:linear-gradient(135deg,#d79ab0,#bb708c);border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(190,120,145,.24);}
+.tag:active{transform:scale(.97);}
+.self-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  background:rgba(253,246,248,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid rgba(230,200,210,.55);}
+.self-count{flex:1;min-width:0;font-size:13px;color:#8b6b76;}
+
+/* SECTION: buttons */
+.btn{min-height:46px;border-radius:999px;border:0;padding:0 22px;font-size:15px;letter-spacing:.04em;cursor:pointer;transition:transform .18s ease, box-shadow .18s ease, background .18s ease;-webkit-tap-highlight-color:transparent;}
+.btn.primary{background:linear-gradient(135deg,#cf8ba4,#ab6380);color:#fff;box-shadow:0 10px 22px rgba(170,100,125,.24);}
+.btn.primary:hover{box-shadow:0 14px 26px rgba(170,100,125,.3);}
+.btn.primary:active{transform:translateY(1px);}
+.btn.ghost{background:rgba(255,255,255,.82);color:#8b5c6c;border:1px solid #edcfd9;}
+.btn.ghost:hover{background:#fff;}
+.btn.wide{width:100%;}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14px;}
+
+/* SECTION: gen form */
+.gen-wrap{max-width:880px;margin:0 auto;padding:2px 16px 44px;}
+.paste-card{background:rgba(255,255,255,.72);border-radius:18px;padding:14px 16px;margin-bottom:16px;box-shadow:0 10px 26px rgba(180,120,140,.08);border:1px solid rgba(238,212,222,.7);}
+.paste-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.paste-head h3{margin:0;font-family:"Songti SC",serif;font-size:15px;letter-spacing:.1em;color:#8f4d67;font-weight:600;}
+.paste-head span{font-size:12px;color:#b08e9a;}
+.paste-input{width:100%;border:0;border-radius:14px;background:rgba(255,255,255,.9);padding:12px;font-size:15px;line-height:1.7;color:var(--ink);font-family:inherit;resize:none;outline:none;}
+.paste-input:focus{box-shadow:0 0 0 2px #f2d8e1 inset;}
+.paste-actions{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
+.paste-tip{flex:1;min-width:120px;font-size:12px;color:#a98491;line-height:1.5;}
+.gender-chip{align-self:center;font-size:12px;color:#a05c76;background:#f9e6ee;border-radius:999px;padding:2px 10px;white-space:nowrap;}
+.form-sheet{background:rgba(255,255,255,.58);border-radius:20px;padding:16px 18px 12px;box-shadow:0 10px 30px rgba(180,120,140,.07);}
+.sheet-title{font-family:"Songti SC","STSong",serif;font-size:16px;letter-spacing:.18em;color:var(--rose-deep);margin:18px 0 8px;padding-left:10px;border-left:3px solid #e2b6c6;font-weight:600;}
+.sheet-title:first-child{margin-top:2px;}
+.row{display:flex;align-items:flex-start;gap:12px;padding:4px 0;}
+.row-label{flex:0 0 108px;padding-top:12px;font-size:14px;color:#8f5f70;letter-spacing:.02em;line-height:1.4;}
+.field{flex:1;min-width:0;width:100%;border:0;border-radius:12px;background:rgba(255,255,255,.85);padding:10px 12px;font-size:15px;line-height:1.7;
+  color:var(--ink);font-family:inherit;resize:none;overflow:hidden;outline:none;min-height:44px;}
+.field:focus{background:#fff;box-shadow:0 0 0 2px #f2d8e1 inset;}
+.field-area{width:100%;}
+.gen-actions{padding:20px 0 6px;}
+.gen-note{margin:10px 0 0;font-size:12px;color:#ad8d99;text-align:center;line-height:1.6;}
+
+/* SECTION: result */
+.result-wrap{max-width:840px;margin:0 auto;padding:0 16px 44px;}
+.result-card{background:rgba(255,255,255,.72);border-radius:22px;padding:22px 20px 18px;box-shadow:0 18px 40px rgba(180,120,140,.1);border:1px solid rgba(238,212,222,.6);}
+.result-head{text-align:center;padding-bottom:10px;}
+.result-eyebrow{font-size:10px;letter-spacing:.36em;color:#c39aab;padding-left:.36em;}
+#resName{font-family:"Songti SC","STSong",serif;font-size:clamp(24px,6vw,32px);letter-spacing:.16em;margin:8px 0 4px;color:#8f4d67;font-weight:600;}
+#resSub{margin:0;font-size:13px;color:#a58390;letter-spacing:.06em;}
+.res-section{font-family:"Songti SC","STSong",serif;font-size:15px;letter-spacing:.18em;color:var(--rose-deep);margin:22px 0 4px;padding-left:10px;border-left:3px solid #e2b6c6;font-weight:600;}
+.res-row{display:flex;gap:14px;padding:9px 2px;border-bottom:1px dashed rgba(225,190,202,.45);}
+.res-label{flex:0 0 108px;font-size:13px;color:#b07e92;padding-top:2px;line-height:1.7;}
+.res-value{flex:1;min-width:0;font-size:14.5px;line-height:1.9;color:var(--ink);word-break:break-word;}
+.side-card{background:rgba(255,255,255,.6);border-radius:16px;padding:14px 16px;margin:12px 0 0;border:1px solid rgba(238,212,222,.7);}
+.side-name{font-family:"Songti SC",serif;font-size:18px;letter-spacing:.1em;color:#8f4d67;margin:0 0 6px;font-weight:600;}
+.side-row{display:flex;gap:10px;font-size:13.5px;line-height:1.85;padding:1px 0;}
+.side-label{flex:0 0 104px;color:#b07e92;}
+.side-value{flex:1;min-width:0;color:var(--ink);word-break:break-word;}
+.result-actions{display:flex;gap:12px;margin-top:18px;}
+.result-actions .btn{flex:1;}
+
+/* SECTION: toast */
+.toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:60;
+  background:rgba(120,70,90,.9);color:#fff;font-size:13.5px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;max-width:80vw;text-align:center;}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* SECTION: responsive */
+@media (max-width:780px){
+  .self-main{flex-direction:column;gap:10px;padding:0 12px 8px;}
+  .cat-nav{flex:0 0 auto;width:100%;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:0 0 6px;gap:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .cat-nav::-webkit-scrollbar{display:none;}
+  .cat-item{flex:0 0 auto;white-space:nowrap;min-height:40px;padding:8px 14px;}
+  .cat-badge{display:none;}
+  .tag-panel{padding:14px 12px 8px;}
+  .tag-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;}
+}
+@media (max-width:640px){
+  .row{flex-direction:column;gap:2px;}
+  .row-label{flex:none;padding-top:4px;font-size:13.5px;}
+  .field{font-size:16px;}
+  .res-row{flex-direction:column;gap:2px;padding:8px 2px;}
+  .res-label{flex:none;font-size:12.5px;}
+  .side-row{flex-direction:column;gap:0;}
+  .side-label{flex:none;}
+  .menu-item{padding:16px;gap:10px;}
+  .menu-index{font-size:18px;}
+}
+</style>
+</head>
+<body>
+
+<div class="petals" aria-hidden="true"></div>
+
+<!-- SECTION: landing -->
+<section id="screen-landing" class="screen active">
+  <div class="landing-inner">
+    <div class="landing-eyebrow">SAKURA CARD</div>
+    <h1 class="landing-title">开启人生</h1>
+    <p class="landing-sub">点开卡牌，写下属于你的一页</p>
+
+    <button type="button" class="card" id="landingCard" aria-label="开启人生">
+      <span class="card-inner">
+        <span class="card-corner tl"></span>
+        <span class="card-corner tr"></span>
+        <span class="card-corner bl"></span>
+        <span class="card-corner br"></span>
+
+        <svg class="card-emblem" viewBox="0 0 240 240" aria-hidden="true">
+          <g fill="none" stroke="rgba(255,238,208,.8)" stroke-width="1">
+            <circle cx="120" cy="120" r="112"/>
+            <circle cx="120" cy="120" r="104" stroke-dasharray="3 6"/>
+          </g>
+          <g fill="none" stroke="rgba(255,240,208,.95)" stroke-width="2">
+            <path d="M120 30 L136 104 L210 120 L136 136 L120 210 L104 136 L30 120 L104 104 Z"/>
+          </g>
+          <g fill="rgba(255,240,205,.14)" stroke="rgba(255,238,208,.75)" stroke-width="1.2">
+            <circle cx="120" cy="120" r="54"/>
+          </g>
+          <path d="M134 90 a34 34 0 1 0 0 60 a27 27 0 1 1 0 -60 z" fill="rgba(255,240,205,.45)"/>
+          <g fill="rgba(255,244,215,.75)">
+            <circle cx="120" cy="52" r="2.6"/>
+            <circle cx="188" cy="120" r="2.6"/>
+            <circle cx="120" cy="188" r="2.6"/>
+            <circle cx="52" cy="120" r="2.6"/>
+          </g>
+          <g fill="rgba(255,236,242,.55)">
+            <g transform="translate(64,72)">
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(72)"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(144)"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(216)"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(288)"/>
+              <circle r="2.6" fill="rgba(215,150,175,.85)"/>
+            </g>
+            <g transform="translate(180,168) scale(.82)">
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(72)"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(144)"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(216)"/>
+              <ellipse cx="0" cy="-9" rx="4.6" ry="8" transform="rotate(288)"/>
+              <circle r="2.6" fill="rgba(215,150,175,.85)"/>
+            </g>
+          </g>
+        </svg>
+
+        <span class="card-word">SAKURA</span>
+        <span class="card-wordsub">CARD</span>
+      </span>
+    </button>
+
+    <p class="landing-hint">轻触卡牌 · 翻面</p>
+  </div>
+</section>
+
+<!-- SECTION: menu -->
+<section id="screen-menu" class="screen">
+  <header class="topbar">
+    <button class="back-btn" type="button" data-go="screen-landing" aria-label="返回卡牌">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="topbar-text">
+      <h2>个人人设生成助手</h2>
+      <p>OC / 角色人设登记台</p>
+    </div>
+  </header>
+
+  <div class="menu-wrap">
+    <h1 class="menu-title">个人人设生成助手</h1>
+    <p class="menu-sub">先在「本我」里挑出底色，标签一键复制带走；再到「生成」里把标签丢进去，补齐细节，扩写成完整的一页人设。</p>
+
+    <div class="menu-list">
+      <button class="menu-item" type="button" data-go="screen-self">
+        <span class="menu-index">01</span>
+        <span class="menu-body">
+          <span class="menu-name">本我</span>
+          <span class="menu-desc">按类别勾选标签：性别、癖好、职业、体型、特征、体香、头发、眼睛、人格底色、着装、装饰</span>
+        </span>
+        <span class="menu-arrow" aria-hidden="true">→</span>
+      </button>
+
+      <button class="menu-item" type="button" data-go="screen-gen">
+        <span class="menu-index">02</span>
+        <span class="menu-body">
+          <span class="menu-name">生成</span>
+          <span class="menu-desc">粘贴标签自动归类，补几张空表，扩写成带配角的完整人设表</span>
+        </span>
+        <span class="menu-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION: self -->
+<section id="screen-self" class="screen">
+  <header class="topbar">
+    <button class="back-btn" type="button" data-go="screen-menu" aria-label="返回菜单">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="topbar-text">
+      <h2>本我</h2>
+      <p>除性别外都可以多选</p>
+    </div>
+  </header>
+
+  <div class="self-main">
+    <nav class="cat-nav" id="catNav" aria-label="标签分类"></nav>
+    <div class="tag-panel">
+      <div class="tag-head">
+        <h3 id="catTitle"></h3>
+        <span class="tag-hint" id="catHint"></span>
+      </div>
+      <div class="tag-grid" id="tagGrid"></div>
+    </div>
+  </div>
+
+  <div class="self-bar">
+    <span class="self-count" id="selfCount">已选 0 项</span>
+    <button class="btn ghost sm" type="button" id="clearBtn">清空</button>
+    <button class="btn primary sm" type="button" id="copyBtn">一键复制</button>
+  </div>
+</section>
+
+<!-- SECTION: gen -->
+<section id="screen-gen" class="screen">
+  <header class="topbar">
+    <button class="back-btn" type="button" data-go="screen-menu" aria-label="返回菜单">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="topbar-text">
+      <h2>生成</h2>
+      <p>把标签丢进来，剩下的交给我</p>
+    </div>
+  </header>
+
+  <div class="gen-wrap">
+    <div class="paste-card">
+      <div class="paste-head">
+        <h3>粘贴标签</h3>
+        <span>把「本我」复制的内容贴进来，会自动归类到下面的表格</span>
+        <span class="gender-chip" id="genderChip" hidden></span>
+      </div>
+      <textarea class="paste-input" id="pasteInput" rows="3" placeholder="【性别】女&#10;【癖好】吃辣、熬夜、声控&#10;【职业】大学、医生&#10;（直接贴标签也可以，会按标签库自动分类）"></textarea>
+      <div class="paste-actions">
+        <span class="paste-tip" id="pasteTip"></span>
+        <button class="btn primary sm" type="button" id="classifyBtn">自动归类</button>
+      </div>
+    </div>
+
+    <div class="form-sheet" id="formSheet">
+      <h2 class="sheet-title">基础信息</h2>
+
+      <div class="row">
+        <label class="row-label" for="f-name">【姓名】</label>
+        <textarea class="field" id="f-name" data-field="name" rows="1" placeholder="留空会按标签自动取一个"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-nick">【小名】</label>
+        <textarea class="field" id="f-nick" data-field="nick" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-age">【年龄】</label>
+        <textarea class="field" id="f-age" data-field="age" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-birthday">【生日】</label>
+        <textarea class="field" id="f-birthday" data-field="birthday" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-hobby">【嗜好】</label>
+        <textarea class="field" id="f-hobby" data-field="hobby" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-birth">【出生】</label>
+        <textarea class="field" id="f-birth" data-field="birth" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-career">【学历/职业】</label>
+        <textarea class="field" id="f-career" data-field="career" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-overall">【整体】</label>
+        <textarea class="field" id="f-overall" data-field="overall" rows="2" placeholder="留空会自动写一段整体印象"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-exp1">【经历1】</label>
+        <textarea class="field" id="f-exp1" data-field="exp1" rows="2" placeholder="留空会自动写一段经历"></textarea>
+      </div>
+
+      <h2 class="sheet-title">身体</h2>
+
+      <div class="row">
+        <label class="row-label" for="f-height">【身高】</label>
+        <textarea class="field" id="f-height" data-field="height" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-body">【体型】</label>
+        <textarea class="field" id="f-body" data-field="body" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-feature">【特征】</label>
+        <textarea class="field" id="f-feature" data-field="feature" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-scent">【体香】</label>
+        <textarea class="field" id="f-scent" data-field="scent" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-hair">【头发】</label>
+        <textarea class="field" id="f-hair" data-field="hair" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-eyes">【眼睛】</label>
+        <textarea class="field" id="f-eyes" data-field="eyes" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+
+      <h2 class="sheet-title">性格与恋爱</h2>
+
+      <div class="row">
+        <label class="row-label" for="f-personality">【人格底色】</label>
+        <textarea class="field" id="f-personality" data-field="personality" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-love">【恋爱经历】</label>
+        <textarea class="field" id="f-love" data-field="love" rows="2" placeholder="留空按年龄补一段"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-opposite">【异性关系】</label>
+        <textarea class="field" id="f-opposite" data-field="opposite" rows="2" placeholder="留空按性格补一段"></textarea>
+      </div>
+
+      <h2 class="sheet-title">其他</h2>
+
+      <div class="row">
+        <label class="row-label" for="f-phone">【手机】</label>
+        <textarea class="field" id="f-phone" data-field="phone" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-style">【日常着装风格】</label>
+        <textarea class="field" id="f-style" data-field="style" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-ornament">【喜欢的装饰元素】</label>
+        <textarea class="field" id="f-ornament" data-field="ornament" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+      <div class="row">
+        <label class="row-label" for="f-wechat">【微信名】</label>
+        <textarea class="field" id="f-wechat" data-field="wechat" rows="1" placeholder="留空自动补全"></textarea>
+      </div>
+
+      <h2 class="sheet-title">其他配角</h2>
+
+      <div class="row">
+        <label class="row-label" for="f-side">配角</label>
+        <textarea class="field field-area" id="f-side" data-field="side" rows="4" placeholder="每行一位：姓名、年龄、性别、与主角关系/身份、外貌与性格简述，简单写几句也行；留空会自动补两位"></textarea>
+      </div>
+    </div>
+
+    <div class="gen-actions">
+      <button class="btn primary wide" type="button" id="generateBtn">生成</button>
+      <p class="gen-note">你写下和粘进来的内容会原样保留，只在上面扩写、补全；没填的部分会按已有信息补齐。</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION: result -->
+<section id="screen-result" class="screen">
+  <header class="topbar">
+    <button class="back-btn" type="button" data-go="screen-gen" aria-label="返回修改">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="topbar-text">
+      <h2>人设档案</h2>
+      <p>最终完善版</p>
+    </div>
+  </header>
+
+  <div class="result-wrap">
+    <div class="result-card">
+      <div class="result-head">
+        <div class="result-eyebrow">SAKURA PROFILE</div>
+        <h1 id="resName"></h1>
+        <p id="resSub"></p>
+      </div>
+      <div id="resultBody"></div>
+      <h2 class="res-section" id="resSideTitle">其他配角</h2>
+      <div id="sideList"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn ghost" type="button" data-go="screen-gen">返回修改</button>
+      <button class="btn primary" type="button" id="copyResultBtn">一键复制</button>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* SECTION: helpers */
+  var $ = function(sel, root){ return (root||document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
+
+  function hash(str){
+    var h = 2166136261;
+    for(var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h>>>0;
+  }
+  function makeRnd(seedStr){
+    var s = hash(seedStr) || 7;
+    return function(){ s = (Math.imul(s, 1664525) + 1013904223)>>>0; return s/4294967296; };
+  }
+  function pick(arr, rnd){ return arr[Math.floor(rnd()*arr.length) % arr.length]; }
+  function splitTags(v){
+    if(!v) return [];
+    return String(v).split(/[、,，;；\/|\n]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+  }
+
+  function go(id){
+    $$('.screen').forEach(function(s){ s.classList.toggle('active', s.id===id); });
+    window.scrollTo(0,0);
+    if(typeof updateGenderChip === 'function') updateGenderChip();
+  }
+
+  /* SECTION: petals */
+  (function(){
+    var box = $('.petals');
+    if(!box) return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for(var i=0;i<14;i++){
+      var p = document.createElement('span');
+      p.className = 'petal';
+      p.style.left = (2 + Math.random()*94) + '%';
+      var size = 9 + Math.random()*8;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.animationDuration = (15 + Math.random()*14) + 's';
+      p.style.animationDelay = (-Math.random()*22) + 's';
+      box.appendChild(p);
+    }
+  })();
+
+  /* SECTION: tag data */
+  var DEGREES = ['小学','初中','高中','大学','研究生','博士后','海归','海外留学'];
+
+  var CATS = [
+    { id:'gender', name:'性别', field:'gender', single:true, hint:'仅可选择一项', tags:['男','女','cuntboy','双性男','futa女'] },
+    { id:'habit', name:'癖好', field:'hobby', hint:'可多选', tags:[
+      '吃辣','熬夜','声控','看海','撸猫','撸狗','听雨','集邮','摄影','手账','看云','追星',
+      '打游戏','刷剧','泡澡','网购','做饭','甜食控','玩桌游','喝奶茶','摸鱼','散步','骑车','听播客',
+      '看展','养植物','拼图','写字','剪报','露营','看电影','逛超市','闻香','数星星','逗猫','冰美式',
+      '夜跑','热可可','看纪录片','学新语言','看车','戴耳机走路','整理房间','抄歌词','看天台','追番','收集票根','喜欢下雨天'
+    ]},
+    { id:'career', name:'职业', field:'career', hint:'学历与职业可同时选', tags:[
+      '小学','初中','高中','大学','研究生','博士后','海归','海外留学',
+      '富家千金','黑道千金','当红顶流','爱豆','作家','医生','律师','教师','警察','消防员',
+      '厨师','甜品师','咖啡师','调酒师','设计师','插画师','摄影师','模特','主播','电竞选手',
+      '程序员','产品经理','心理咨询师','兽医','花艺师','考古学家','侦探','记者','翻译','声优',
+      '舞蹈老师','建筑设计师','基金经理','书店店主','酒吧老板','服装店主理人','实验室研究员','机长','民宿老板娘',
+      '纹身师','塔罗师','芭蕾舞者','赛车手','集团继承人','网络安全专家'
+    ]},
+    { id:'body', name:'体型', field:'body', hint:'可多选', tags:[
+      '娇小可爱','高挑纤细','匀称修长','微胖柔软','骨架偏小','肩宽背直','腰细腿长','肌肉匀称',
+      '清瘦骨感','圆润软糯','梨形身材','倒三角身材','少年感体型','婴儿肥','冷白皮','小麦肤色',
+      '结实健壮','纤薄瘦削','高挑丰腴','小巧玲珑','匀停适中','修长清癯','宽肩窄腰'
+    ]},
+    { id:'feature', name:'特征', field:'feature', hint:'可多选', tags:[
+      '有痣','有疤痕','有酒窝','泪痣','虎牙','单眼皮','双眼皮','雀斑','唇下痣','耳洞','纹身',
+      '黑眼圈','浓眉','睫毛很长','手指修长','锁骨明显','嘴角有痣','虎口有疤','耳后小痣','断眉','美人尖','招风耳'
+    ]},
+    { id:'scent', name:'体香', field:'scent', hint:'可多选', tags:[
+      '淡淡奶香','雨后青草','白桃甜香','皂角清香','雪松木质','柑橘清爽','浅淡花香','皂感干净',
+      '烘焙麦香','薄荷凉意','旧书墨香','樱花淡香','茉莉清香','冷调薄荷','红茶醇香'
+    ]},
+    { id:'hair', name:'头发', field:'hair', hint:'可多选', tags:[
+      '黑长直','齐肩短发','狼尾短发','空气刘海','丸子头','高马尾','低马尾','双马尾','公主切','波波头',
+      '羊毛卷','中分长卷','侧分短发','寸头','美式渐变','微卷短发','锁骨发','碎盖','大波浪','鱼骨辫',
+      '蛋卷头','挂耳短发','半扎发','中长乱翘','锡纸烫','自然棕长发','隐藏染','背头','编发','低丸子头'
+    ]},
+    { id:'eyes', name:'眼睛', field:'eyes', hint:'颜色与形状可同时选', tags:[
+      '杏眼','桃花眼','丹凤眼','圆眼','下垂眼','狐狸眼','内双','单眼皮','眼尾微挑','眼睫毛很长',
+      '深棕','琥珀色','浅灰蓝','墨黑','茶色','灰绿','蜂蜜色','渐变蓝','桃花粉瞳','酒红','紫灰','冷灰','银灰','金棕'
+    ]},
+    { id:'personality', name:'人格底色', field:'personality', hint:'内在外在混着写，可多选', tags:[
+      '傲娇','呆萌','腹黑','温柔','毒舌','高冷','社恐','社牛','慢热','粘人','克制','感性','理性','敏感',
+      '钝感','护短','别扭','易怒','好哄','悲观','乐观','戏精','老实','狡黠','忠犬','猫系','犬系',
+      '控制欲强','边界感强','嘴硬心软','外冷内热','沉默寡言','心思重','洒脱','要强','佛系','偏执','通透',
+      '稚气未脱','孩子气','隐忍','凉薄'
+    ]},
+    { id:'style', name:'日常着装风格', field:'style', hint:'现代风，可多选', tags:[
+      '学院风','机能风','甜酷','法式慵懒','复古雅痞','中性工装','日系森女','极简冷淡','街头滑板','篮球少年',
+      '韩系简约','宽松卫衣','新中式','蕾丝少女','运动休闲','商务正装','伪素颜日常','暗黑系','学院制服','甜妹风',
+      '清冷挂','居家舒适','白衬衫','手工针织'
+    ]},
+    { id:'ornament', name:'喜欢的装饰元素', field:'ornament', hint:'现代饰品，可多选', tags:[
+      '戒指','耳钉','耳坠','耳骨夹','腿环','choker','银链','踝链','手表','眼镜','无框眼镜','发夹','发簪',
+      '蝴蝶结','丝带','手链','袖扣','领结','别针','胸针','纹身贴','鼻钉','唇环','挂坠','钥匙扣','帆布包','书签'
+    ]}
+  ];
+
+  var HEAD_ALIAS = {
+    '性别':'gender','癖好':'hobby','爱好':'hobby','嗜好':'hobby','职业':'career','学历/职业':'career','学历':'career',
+    '体型':'body','特征':'feature','体香':'scent','头发':'hair','眼睛':'eyes','人格底色':'personality','性格':'personality',
+    '日常着装风格':'style','着装风格':'style','日常着装':'style','喜欢的装饰元素':'ornament','装饰元素':'ornament','喜欢的装饰':'ornament'
+  };
+
+  var TAG_INDEX = {};
+  CATS.forEach(function(cat){
+    cat.tags.forEach(function(t){
+      if(!TAG_INDEX[t]) TAG_INDEX[t] = { field: cat.field, cat: cat.id };
+    });
+  });
+
+  /* SECTION: selection state */
+  var STORE_KEY = 'sakura_oc_self_v1';
+  var selected = {};
+  try{ selected = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; }catch(e){ selected = {}; }
+
+  var state = { gender: '' };
+
+  var navEl = $('#catNav'), gridEl = $('#tagGrid');
+  var catTitleEl = $('#catTitle'), catHintEl = $('#catHint'), selfCountEl = $('#selfCount');
+  var currentCat = CATS[0].id;
+
+  function saveSel(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(selected)); }catch(e){}
+  }
+  function totalSelected(){
+    var n = 0;
+    CATS.forEach(function(c){ n += (selected[c.id]||[]).length; });
+    return n;
+  }
+  function renderNav(){
+    navEl.textContent = '';
+    CATS.forEach(function(cat){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cat-item' + (cat.id===currentCat ? ' active' : '');
+      btn.dataset.cat = cat.id;
+      var nameSpan = document.createElement('span');
+      nameSpan.textContent = cat.name;
+      btn.appendChild(nameSpan);
+      var n = (selected[cat.id]||[]).length;
+      if(n){
+        var badge = document.createElement('span');
+        badge.className = 'cat-badge';
+        badge.textContent = n;
+        btn.appendChild(badge);
+      }
+      btn.addEventListener('click', function(){
+        currentCat = cat.id;
+        renderNav();
+        renderTags();
+      });
+      navEl.appendChild(btn);
+    });
+  }
+  function renderTags(){
+    var cat = null;
+    CATS.forEach(function(c){ if(c.id===currentCat) cat = c; });
+    if(!cat) return;
+    catTitleEl.textContent = cat.name;
+    catHintEl.textContent = cat.hint;
+    gridEl.textContent = '';
+    cat.tags.forEach(function(tag){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      var on = (selected[cat.id]||[]).indexOf(tag) > -1;
+      btn.className = 'tag' + (on ? ' on' : '');
+      btn.textContent = tag;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.addEventListener('click', function(){ toggleTag(cat, tag); });
+      gridEl.appendChild(btn);
+    });
+    selfCountEl.textContent = '已选 ' + totalSelected() + ' 项';
+  }
+  function toggleTag(cat, tag){
+    var arr = selected[cat.id] || [];
+    if(cat.single){
+      selected[cat.id] = (arr[0] === tag) ? [] : [tag];
+    } else {
+      var i = arr.indexOf(tag);
+      if(i > -1){ arr.splice(i,1); } else { arr.push(tag); }
+      selected[cat.id] = arr;
+    }
+    if(cat.id === 'gender'){ state.gender = (selected.gender && selected.gender[0]) || ''; }
+    saveSel();
+    renderNav();
+    renderTags();
+  }
+  function buildSelfText(){
+    var lines = [];
+    CATS.forEach(function(cat){
+      var arr = selected[cat.id] || [];
+      if(arr.length) lines.push('【' + cat.name + '】' + arr.join('、'));
+    });
+    return lines.join('\n');
+  }
+
+  /* SECTION: clipboard */
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly','');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? '已复制到剪贴板' : '复制失败，请手动框选复制');
+  }
+  function copyText(text, okMsg){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        toast(okMsg || '已复制到剪贴板');
+      }, function(){
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  $('#copyBtn').addEventListener('click', function(){
+    var txt = buildSelfText();
+    if(!txt){ toast('还没有选标签'); return; }
+    copyText(txt, '已复制 ' + totalSelected() + ' 个标签');
+  });
+  $('#clearBtn').addEventListener('click', function(){
+    selected = {};
+    state.gender = '';
+    saveSel();
+    renderNav();
+    renderTags();
+    toast('已清空');
+  });
+
+  /* SECTION: classify */
+  function classify(raw){
+    var res = { fields:{}, gender:'', unknown:[] };
+    String(raw).split(/\r?\n/).forEach(function(line){
+      var l = line.trim();
+      if(!l) return;
+      var head = null, body = l;
+      var m = l.match(/^[【\[](.{1,16}?)[】\]]\s*[:：]?\s*(.*)$/);
+      if(m){ head = m[1].trim(); body = m[2]; }
+      else {
+        m = l.match(/^(.{1,16}?)\s*[:：]\s*(.+)$/);
+        if(m){ head = m[1].trim(); body = m[2]; }
+      }
+      var key = head ? HEAD_ALIAS[head] : null;
+      if(head && !key){ return; }
+      var tokens = body.split(/[、,，\/|｜·]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+      tokens.forEach(function(tk){
+        if(key === 'gender'){
+          if(CATS[0].tags.indexOf(tk) > -1){ res.gender = tk; } else { res.unknown.push(tk); }
+          return;
+        }
+        if(key){
+          if(!res.fields[key]) res.fields[key] = [];
+          res.fields[key].push(tk);
+          return;
+        }
+        var hit = TAG_INDEX[tk];
+        if(hit){
+          if(hit.field === 'gender'){ res.gender = tk; return; }
+          if(!res.fields[hit.field]) res.fields[hit.field] = [];
+          res.fields[hit.field].push(tk);
+        } else {
+          res.unknown.push(tk);
+        }
+      });
+    });
+    return res;
+  }
+
+  /* SECTION: gen form */
+  var fieldEls = {};
+  function autoGrow(el){
+    el.style.height = 'auto';
+    el.style.height = Math.max(el.scrollHeight, 44) + 'px';
+  }
+  $$('[data-field]').forEach(function(el){
+    fieldEls[el.dataset.field] = el;
+    autoGrow(el);
+    el.addEventListener('input', function(){ autoGrow(el); });
+  });
+
+  function updateGenderChip(){
+    var el = $('#genderChip');
+    if(!el) return;
+    if(state.gender){
+      el.hidden = false;
+      el.textContent = '性别：' + state.gender;
+    } else {
+      el.hidden = true;
+      el.textContent = '';
+    }
+  }
+
+  function applyClassified(res){
+    var added = 0;
+    Object.keys(res.fields).forEach(function(f){
+      var el = fieldEls[f];
+      if(!el) return;
+      var cur = splitTags(el.value);
+      res.fields[f].forEach(function(t){
+        if(cur.indexOf(t) === -1){ cur.push(t); added++; }
+      });
+      el.value = cur.join('、');
+      autoGrow(el);
+    });
+    if(res.gender){ state.gender = res.gender; added++; }
+    updateGenderChip();
+    return added;
+  }
+
+  $('#classifyBtn').addEventListener('click', function(){
+    var txt = $('#pasteInput').value.trim();
+    if(!txt){ toast('先把标签贴进来'); return; }
+    var res = classify(txt);
+    var added = applyClassified(res);
+    var tip = $('#pasteTip');
+    if(res.unknown.length){
+      tip.textContent = '未识别 ' + res.unknown.length + ' 项：' + res.unknown.slice(0,6).join('、');
+    } else if(added > 0){
+      tip.textContent = '已归类 ' + added + ' 项' + (res.gender ? '，性别：' + res.gender : '');
+    } else {
+      tip.textContent = '这些标签已经都在表格里了';
+    }
+    if(added > 0){ toast('已归类 ' + added + ' 项'); }
+  });
+
+  function prefillFromSelf(){
+    var has = false;
+    Object.keys(fieldEls).forEach(function(k){
+      if(fieldEls[k] && fieldEls[k].value.trim()) has = true;
+    });
+    if(has) return;
+    var txt = buildSelfText();
+    if(!txt) return;
+    var res = classify(txt);
+    applyClassified(res);
+    $('#pasteTip').textContent = '已带入「本我」的选择，可以继续改';
+  }
+
+  function collectForm(){
+    var raw = {};
+    Object.keys(fieldEls).forEach(function(f){ raw[f] = (fieldEls[f].value || '').trim(); });
+    raw.gender = state.gender || '';
+    return raw;
+  }
+
+  /* SECTION: generator data */
+  var SURNAMES = ['沈','林','苏','顾','江','许','温','陆','宋','白','程','夏','贺','裴','叶','谢','秦','闻'];
+  var GIVEN_F = ['晚樱','知夏','书意','南絮','清和','听澜','嘉宜','念安','眠雪','子衿','星遥','时雨','若轻','予安','鹿鸣'];
+  var GIVEN_M = ['晏舟','知许','清野','行止','斯年','景行','叙白','明灼','云起','怀瑾','南川','子墨','时决','长风'];
+  var GIVEN_N = ['知夏','听澜','予安','星遥','云起','怀瑾','南川','清和','时雨','亦安'];
+  var NICKS = ['小樱','阿樱','晚晚','团团','阿念','小满','元宝','豆子','阿眠'];
+  var CITIES = ['浙江杭州','江苏苏州','四川成都','湖南长沙','山东青岛','福建厦门','广东广州','湖北武汉','陕西西安','辽宁大连','浙江宁波','重庆','江苏南京','福建福州'];
+  var ZODIAC = [[1,20,'摩羯座'],[2,19,'水瓶座'],[3,21,'双鱼座'],[4,20,'白羊座'],[5,21,'金牛座'],[6,22,'双子座'],[7,23,'巨蟹座'],[8,23,'狮子座'],[9,23,'处女座'],[10,24,'天秤座'],[11,23,'天蝎座'],[12,22,'射手座']];
+
+  var AGE_BY_CAREER = {
+    '小学':11,'初中':14,'高中':17,'大学':20,'研究生':24,'博士后':29,'海归':25,'海外留学':25,
+    '富家千金':23,'黑道千金':24,'当红顶流':25,'爱豆':21,'作家':26,'医生':29,'律师':28,'教师':27,'警察':30,
+    '消防员':28,'厨师':30,'甜品师':25,'咖啡师':24,'调酒师':26,'设计师':26,'插画师':24,'摄影师':27,'模特':23,
+    '主播':22,'电竞选手':20,'程序员':26,'产品经理':27,'心理咨询师':29,'兽医':27,'花艺师':25,'考古学家':32,
+    '侦探':30,'记者':26,'翻译':26,'声优':24,'舞蹈老师':25,'建筑设计师':28,'基金经理':31,'书店店主':27,
+    '酒吧老板':30,'服装店主理人':27,'实验室研究员':30,'机长':34,'民宿老板娘':29,'纹身师':26,'塔罗师':27,
+    '芭蕾舞者':22,'赛车手':24,'集团继承人':25,'网络安全专家':28
+  };
+
+  var MAJOR_BY_JOB = {
+    '医生':'临床医学','律师':'法学','教师':'师范','翻译':'外语','记者':'新闻','作家':'中文','设计师':'视觉传达',
+    '插画师':'动画','摄影师':'摄影','程序员':'计算机','网络安全专家':'计算机','产品经理':'信息管理',
+    '心理咨询师':'应用心理','兽医':'动物医学','考古学家':'考古学','基金经理':'金融','建筑设计师':'建筑学',
+    '实验室研究员':'生物','厨师':'烹饪','甜品师':'烘焙','声优':'播音','芭蕾舞者':'舞蹈','舞蹈老师':'舞蹈',
+    '警察':'公安','消防员':'安全工程','机长':'飞行技术'
+  };
+
+  var HEIGHT_BY_BODY = {
+    '娇小可爱':153,'小巧玲珑':152,'高挑纤细':172,'高挑丰腴':170,'匀称修长':168,'微胖柔软':162,'骨架偏小':155,
+    '肩宽背直':176,'腰细腿长':169,'肌肉匀称':175,'清瘦骨感':166,'圆润软糯':158,'梨形身材':163,'倒三角身材':178,
+    '少年感体型':172,'婴儿肥':157,'冷白皮':165,'小麦肤色':167,'结实健壮':180,'纤薄瘦削':167,'匀停适中':166,
+    '修长清癯':170,'宽肩窄腰':177
+  };
+
+  var BODY_PHRASE = {
+    '娇小可爱':'个子不高，整个人软软的，站在人群里像被缩小了一号',
+    '高挑纤细':'个子很高，偏瘦，衣服挂在身上有种风一吹就晃的轻',
+    '匀称修长':'比例很匀，肩线平直，站着的时候很挺',
+    '微胖柔软':'身上有点软肉，抱起来很舒服，自己倒总说要减',
+    '骨架偏小':'骨架小，手腕细得能一圈握住',
+    '肩宽背直':'肩背很直，走路时背挺得像被量过',
+    '腰细腿长':'腰很细，腿长，穿什么都显高',
+    '肌肉匀称':'有薄薄一层肌肉，线条不夸张但很清楚',
+    '清瘦骨感':'很瘦，锁骨和手腕骨都很明显',
+    '圆润软糯':'圆润，脸颊有点肉，笑起来很软',
+    '梨形身材':'上身瘦，臀腿饱满',
+    '倒三角身材':'肩宽腰窄，穿衬衫很好看',
+    '少年感体型':'身形清瘦，带着一点没长开的样子',
+    '婴儿肥':'脸上还留着婴儿肥，笑起来脸更圆',
+    '冷白皮':'皮肤很白，薄得能看见手腕上的青筋',
+    '小麦肤色':'肤色是健康的小麦色，晒不黑也晒不伤',
+    '结实健壮':'结实，手臂和肩背有明显的力道',
+    '纤薄瘦削':'很薄，侧过身几乎是一道线',
+    '高挑丰腴':'个子高，身段也丰，站在一起很有存在感',
+    '小巧玲珑':'小个子，四肢纤细，动作轻',
+    '匀停适中':'不胖不瘦，比例刚好，很难挑出错',
+    '修长清癯':'清瘦修长，颈线很长',
+    '宽肩窄腰':'肩膀宽，腰收得很窄，背影很利落'
+  };
+
+  var HAIR = {
+    '黑长直':'直直垂到腰际，发尾修得很齐',
+    '齐肩短发':'发尾刚好停在肩上，微微内扣',
+    '狼尾短发':'后颈留着一小截碎发，被风一吹就乱',
+    '空气刘海':'刘海薄薄一层，能透出额头',
+    '丸子头':'平时随手挽在脑后，掉下来的碎发也不管',
+    '高马尾':'扎得很高，走起路来左右晃',
+    '低马尾':'松松地垂在颈后',
+    '双马尾':'两边扎得不太对称，有点跳',
+    '公主切':'两侧剪得齐整，垂在脸颊边',
+    '波波头':'发尾回到下巴，显得脸很小',
+    '羊毛卷':'一卷一卷堆在耳侧，蓬得厉害',
+    '中分长卷':'大卷从耳下才开始，中分处很干净',
+    '侧分短发':'一侧别到耳后，露出耳朵',
+    '寸头':'剃得很短，显出后颈的线条',
+    '美式渐变':'两侧推短，头顶留着层次',
+    '微卷短发':'卷度只停在发尾',
+    '锁骨发':'长度刚过锁骨，低头时会垂下来',
+    '碎盖':'刘海碎碎地盖着额头，眼睛藏在下面',
+    '大波浪':'波浪从耳侧一路铺下去',
+    '鱼骨辫':'辫子编得松松散散，留几缕碎发',
+    '蛋卷头':'蓬松，看着有点可爱',
+    '挂耳短发':'一侧挂在耳后，另一侧垂着',
+    '半扎发':'上面一半随意扎起，下面散着',
+    '中长乱翘':'睡醒的样子就很好看，怎么梳都翘',
+    '锡纸烫':'一撮一撮立着，很有脾气',
+    '自然棕长发':'棕色很淡，只有光下才看得出来',
+    '隐藏染':'外层是黑色，低头时能看见里面那层颜色',
+    '背头':'全部往后梳，额头和眉骨都露出来',
+    '编发':'编得随意，走几步就松一截',
+    '低丸子头':'低低地挽在颈后，用一根皮筋随手固定'
+  };
+
+  var FEATURE = {
+    '有痣':'锁骨下面有一颗小痣',
+    '有疤痕':'手背上留着一道旧疤，平时被袖子盖着',
+    '有酒窝':'笑起来右脸有个浅浅的酒窝',
+    '泪痣':'右眼尾下方有一颗很淡的泪痣',
+    '虎牙':'笑起来会露出一点虎牙',
+    '单眼皮':'单眼皮，抬眼时眼神很干净',
+    '双眼皮':'双眼皮，眼褶不深',
+    '雀斑':'鼻梁和脸颊上散着几颗雀斑',
+    '唇下痣':'下唇边有一颗小痣',
+    '耳洞':'耳骨上打了两个耳洞',
+    '纹身':'小臂内侧有一小块纹身',
+    '黑眼圈':'眼下常年有淡淡的黑眼圈',
+    '浓眉':'眉毛浓，压着眼睛',
+    '睫毛很长':'睫毛很长，低头时会在眼下投一点影',
+    '手指修长':'手指很长，关节分明',
+    '锁骨明显':'锁骨很明显，领口一开就露出来',
+    '嘴角有痣':'嘴角旁边有一颗痣',
+    '虎口有疤':'虎口有一道很浅的疤',
+    '耳后小痣':'耳后有一颗靠很近才看得见的小痣',
+    '断眉':'一侧眉毛中间断了一截',
+    '美人尖':'额前有个明显的美人尖',
+    '招风耳':'耳朵有点招风，笑起来更明显'
+  };
+
+  var SCENT = {
+    '淡淡奶香':'身上有很淡的奶香，像刚换过的被子',
+    '雨后青草':'身上是雨后青草的味道，不太像香水',
+    '白桃甜香':'靠近时能闻到白桃的甜，很淡，走开就散',
+    '皂角清香':'身上是皂角洗过的干净味道',
+    '雪松木质':'身上有雪松的木质味，偏冷',
+    '柑橘清爽':'身上带一点柑橘的清苦',
+    '浅淡花香':'身上是说不清哪一种的花香，很轻',
+    '皂感干净':'衣服上是很干净的皂感',
+    '烘焙麦香':'身上偶尔带着烘焙后的麦香',
+    '薄荷凉意':'身上有一点薄荷的凉',
+    '旧书墨香':'指尖和袖口有旧书墨的味道',
+    '樱花淡香':'身上是樱花的淡香，只在颈侧闻得到',
+    '茉莉清香':'身上有茉莉味，淡淡的',
+    '冷调薄荷':'身上是冷调薄荷，夏天靠近很舒服',
+    '红茶醇香':'身上带一点红茶的暖香'
+  };
+
+  var PERS_SHORT = {
+    '傲娇':'嘴上不肯服软，心里比谁都在意',
+    '呆萌':'反应慢半拍，认真起来又意外可靠',
+    '腹黑':'笑得很温和，算盘打得很清楚',
+    '温柔':'说话轻，做事也留着余地',
+    '毒舌':'话一出口就扎人，事后会偷偷补救',
+    '高冷':'不太主动，也不太解释',
+    '社恐':'人一多就往后缩，熟了话很多',
+    '社牛':'和谁都能聊起来，边界却守得住',
+    '慢热':'头几次见面很拘，熟了之后才放开',
+    '粘人':'在意的人一旦靠近就不太想松手',
+    '克制':'情绪收得很紧，很少当场发作',
+    '感性':'容易被小事打动，也容易想多',
+    '理性':'先讲道理，再谈感受',
+    '敏感':'对气氛的变化格外清楚',
+    '钝感':'很多事要过很久才反应过来',
+    '护短':'自己的人自己护，不解释',
+    '别扭':'想要也不说，偏要等对方猜',
+    '易怒':'火来得快，散得也快',
+    '好哄':'一句软话就能翻篇',
+    '悲观':'凡事先想最坏的那种结果',
+    '乐观':'总觉得明天会好一点',
+    '戏精':'表情和台词都很足',
+    '老实':'不太会绕弯子，说什么是什么',
+    '狡黠':'嘴上答应，转头就赖',
+    '忠犬':'认定一个人就很少动摇',
+    '猫系':'要亲近，但得按自己的节奏',
+    '犬系':'热情，也不太会藏',
+    '控制欲强':'事情落在自己手里才踏实',
+    '边界感强':'客气得很清楚，也不越过别人',
+    '嘴硬心软':'话很硬，事上又处处让着',
+    '外冷内热':'第一面冷，第二面就暖了',
+    '沉默寡言':'一天说不了几句话，心里都记着',
+    '心思重':'表面平静，内里想得很密',
+    '洒脱':'翻篇很快，不留旧账',
+    '要强':'不肯输，也不太肯示弱',
+    '佛系':'随缘，不太争',
+    '偏执':'认定的事很难被劝动',
+    '通透':'看得明白，也不说破',
+    '稚气未脱':'说话做事还带着学生气',
+    '孩子气':'高兴就写在脸上',
+    '隐忍':'忍着不说，等到实在忍不住',
+    '凉薄':'热不起来，也不太在乎'
+  };
+
+  var ORN = {
+    '戒指':'惯常戴一枚素圈戒指，位置固定在中指',
+    '耳钉':'耳垂上一对很小的耳钉，久到别人以为那是痣',
+    '耳坠':'耳坠偏爱细长的，走路时会晃',
+    '耳骨夹':'耳骨上夹着一枚耳骨夹',
+    '腿环':'腿侧偶尔系一条腿环',
+    'choker':'颈上常年一条细choker',
+    '银链':'脖子上一条银链，坠子换过很多次',
+    '踝链':'脚踝上有一条细链，走路时轻响',
+    '手表':'手腕上总有一只表，时间比别人准',
+    '眼镜':'常戴一副细框眼镜',
+    '无框眼镜':'戴无框眼镜，镜片擦得很干净',
+    '发夹':'发夹别在耳侧，颜色换得很勤',
+    '发簪':'头发盘起来时用发簪',
+    '蝴蝶结':'领口或发尾总要有个蝴蝶结',
+    '丝带':'手腕缠一条丝带，尾巴垂下来',
+    '手链':'手上叠着两三条细手链',
+    '袖扣':'穿衬衫时会用袖扣',
+    '领结':'系领结的时候居多',
+    '别针':'包上别着几个别针',
+    '胸针':'外套领口别一枚胸针',
+    '纹身贴':'夏天会贴纹身贴',
+    '鼻钉':'鼻翼上一颗小鼻钉',
+    '唇环':'下唇一侧有一枚唇环',
+    '挂坠':'换包就换一次挂坠',
+    '钥匙扣':'钥匙上挂了满满的钥匙扣',
+    '帆布包':'出门背帆布包',
+    '书签':'书里总夹着书签'
+  };
+
+  var EYE_COLOR = ['深棕','琥珀色','浅灰蓝','墨黑','茶色','灰绿','蜂蜜色','渐变蓝','桃花粉瞳','酒红','紫灰','冷灰','银灰','金棕'];
+  var EYE_SHAPE = ['杏眼','桃花眼','丹凤眼','圆眼','下垂眼','狐狸眼','内双','单眼皮','眼尾微挑'];
+
+  var CAREER_LINE = {
+    '小学':'还在读小学，最大的烦恼是作业',
+    '初中':'还在读初中，成绩中游',
+    '高中':'还在读高中，作息被安排得很满',
+    '大学':'大学在读，课余接一些零散的活',
+    '研究生':'研究生在读，宿舍和实验室两点一线',
+    '博士后':'在所做博士后，手上有两个项目',
+    '海归':'海外读完书回来，正在找一个落脚的方向',
+    '海外留学':'还在国外读书，放假才回来'
+  };
+
+  var CAREER_TAIL = ['工作不算清闲，但节奏是自己挑的。','算不上热爱，但做得来，也不讨厌。','这份工做久了，身上多少带了点职业习惯。','收入不算高，日子过得去。'];
+  var OVERALL_TAIL = ['第一眼不一定记住，第二眼就够了。','不算惊艳，但耐看。','安静的时候和说话的时候像两个人。','照片里常常拍不出本人。'];
+  var FEATURE_TAIL = ['这些细节不显眼，凑近才看得见。','不刻意遮，也不太提。','别人多半是相处久了才发现。','照相的时候偶尔会被拍进去。'];
+  var SCENT_TAIL = ['自己闻不出来，是别人说的。','没有固定换香水的习惯。','洗完澡之后最明显。'];
+  var HAIR_TAIL = ['不太折腾，剪一次能撑很久。','风大的时候最烦这一头。','洗完要吹很久。'];
+  var BODY_TAIL = ['不刻意管理，倒是天生这样。','衣服多半按舒服来挑。','自己不太在意，别人倒是常说。','在人群里一眼就能认出来。'];
+  var STYLE_TAIL = ['买衣服不太追新款，合身就行。','配色多数是低饱和的那几种。','同一件外套能穿好几个冬天。','衣柜里几乎没有鲜艳的颜色。','不太在意牌子，在意剪裁。'];
+  var ORN_TAIL = ['换得不算勤，戴习惯了就不摘。','买的时候不贵，但都很顺手。','别人送的最多。','掉了也不找，隔一阵又买回一样的。'];
+  var HOBBY_TAIL = ['这些事都不算费钱，但很费时间。','有人约也会去，只是更愿意一个人做。','大多是晚上才做得进去的事。','说不上多喜欢，只是成了习惯。'];
+  var LOVE_TAIL = ['不太愿意多讲，问起来只说不重要了。','现在再想，也不算白费。','留下了一些习惯，人倒是放下了。'];
+  var OPP_TAIL = ['这点上分得很清。','不太解释，也不太经营。'];
+  var PERS_TAIL = ['底色是这样，但不会一直写在脸上。','熟了以后才看得见这一面。','平时收着，关键时候才露出来。'];
+
+  var SIDE_LOOK = ['个子不高，笑起来很软','偏瘦，眼下总有点青','穿得很干净，说话也轻','眉眼很亮，看着就精神','骨架偏大，站着很有压迫感','短发，动作很快','白白净净，戴一副细框眼镜'];
+  var SIDE_CHAR = ['话不多，但每次都站在你这边','嘴上不饶人，做事最靠谱','性子慢，约出门得提前说','一路都在讲笑话，气氛全靠这个人','看起来很随和，其实很有主见','安静，但记性很好'];
+  var REL_POOL = ['认识很多年的发小','大学室友','同一间办公室的同事','住在隔壁的邻居','高中同学','工作上的搭档','常来店里坐的熟客','远房表亲'];
+
+  /* SECTION: generator helpers */
+  function zodiacOf(mo, da){
+    for(var i=0;i<ZODIAC.length;i++){
+      if(mo < ZODIAC[i][0] || (mo === ZODIAC[i][0] && da <= ZODIAC[i][1])) return ZODIAC[i][2];
+    }
+    return '摩羯座';
+  }
+  function defaultDegree(age){
+    if(age < 12) return '小学';
+    if(age < 16) return '初中';
+    if(age < 19) return '高中';
+    if(age < 23) return '大学';
+    if(age < 26) return '研究生';
+    if(age < 30) return '博士后';
+    return '大学';
+  }
+  function hairShort(tags){
+    if(!tags.length) return '';
+    var t = tags[0];
+    return HAIR[t] ? (t + '，' + HAIR[t]) : t;
+  }
+  function eyeShort(tags){
+    if(!tags.length) return '';
+    var colors = [], shapes = [], others = [];
+    tags.forEach(function(t){
+      if(EYE_COLOR.indexOf(t) > -1) colors.push(t);
+      else if(EYE_SHAPE.indexOf(t) > -1) shapes.push(t);
+      else others.push(t);
+    });
+    var s = '';
+    if(shapes.length) s += shapes.join('、');
+    if(colors.length) s += (shapes.length ? '，' : '') + '瞳色' + colors.join('、');
+    if(others.length) s += (s ? '，' : '') + others.join('、');
+    return s;
+  }
+  function bodyShort(tags){
+    if(!tags.length) return '';
+    var t = tags[0];
+    return BODY_PHRASE[t] ? BODY_PHRASE[t] : t;
+  }
+  function scentShort(tags){
+    if(!tags.length) return '';
+    var t = tags[0];
+    return SCENT[t] ? SCENT[t] : ('身上有' + t + '的味道');
+  }
+  function persText(tags){
+    if(!tags.length) return '';
+    var a = tags[0];
+    var s = a + '——' + (PERS_SHORT[a] || a);
+    if(tags[1]){
+      var b = tags[1];
+      s += '；' + b + '——' + (PERS_SHORT[b] || b);
+    }
+    return s;
+  }
+  function oppText(pers, pr, rnd){
+    var joined = pers.join('');
+    if(/社恐/.test(joined)) return '和异性说话时会先紧张，回应只有一两个字；熟了以后才会突然话多';
+    if(/社牛/.test(joined)) return '异性朋友不少，玩笑开得起，界限也守得住，别人很少误会';
+    if(/粘人/.test(joined)) return '对在意的人靠得很近，容易让人误会，' + pr + '自己倒不觉得';
+    if(/高冷|凉薄/.test(joined)) return '不太理人，别人示好也常常接不住，反而显得难接近';
+    return pick([
+      '身边异性朋友不多，大多停在点头之交。有人示好，' + pr + '会先装听不懂',
+      '相处起来自然，但很少有越界的部分。别人靠近一点，' + pr + '就往后退一点',
+      '有几个人对' + pr + '有明确的喜欢，' + pr + '装作不知道，也没打算挑明'
+    ], rnd);
+  }
+  function guessGender(s){
+    if(/哥哥|弟弟|男友|男朋友|表哥|爸爸|叔叔|前任|暗恋对象/.test(s)) return '男';
+    if(/姐姐|妹妹|闺蜜|女友|女朋友|表姐|妈妈|阿姨|室友|发小|同桌|同事|同学/.test(s)) return '女';
+    return '';
+  }
+
+  /* SECTION: generator main */
+  function buildProfile(raw){
+    var rnd = makeRnd(JSON.stringify(raw));
+
+    var gender = raw.gender || '';
+    var isM = gender === '男';
+    var isF = gender === '女' || gender === 'futa女';
+    var pr = isM ? '他' : (isF ? '她' : 'TA');
+
+    var habits = splitTags(raw.hobby);
+    var careers = splitTags(raw.career);
+    var bodyT = splitTags(raw.body);
+    var featT = splitTags(raw.feature);
+    var scentT = splitTags(raw.scent);
+    var hairT = splitTags(raw.hair);
+    var eyeT = splitTags(raw.eyes);
+    var styleT = splitTags(raw.style);
+    var ornT = splitTags(raw.ornament);
+    var persT = splitTags(raw.personality);
+
+    // 缺省值（按性别给不同的底）
+    var DEF = isM
+      ? { hair:'狼尾短发', body:'匀称修长', scent:'皂角清香', style:'韩系简约', orn:'手表', feat:'有痣', habits:['熬夜','看海','摄影'], pers:['外冷内热','慢热'] }
+      : { hair:'黑长直', body:'匀称修长', scent:'皂角清香', style:'学院风', orn:'银链', feat:'泪痣', habits:['听雨','看云','熬夜'], pers:['慢热','嘴硬心软'] };
+
+    if(!hairT.length) hairT = [DEF.hair];
+    if(!bodyT.length) bodyT = [DEF.body];
+    if(!scentT.length) scentT = [DEF.scent];
+    if(!styleT.length) styleT = [DEF.style];
+    if(!ornT.length) ornT = [DEF.orn];
+    if(!featT.length) featT = [DEF.feat];
+    if(!eyeT.length) eyeT = ['深棕','杏眼'];
+    if(!habits.length) habits = DEF.habits.slice();
+    if(!persT.length) persT = DEF.pers.slice();
+
+    var out = {};
+    out.gender = gender;
+
+    /* 姓名 */
+    var name = raw.name;
+    if(!name){
+      var given = isM ? pick(GIVEN_M, rnd) : (isF ? pick(GIVEN_F, rnd) : pick(GIVEN_N, rnd));
+      name = pick(SURNAMES, rnd) + given;
+    }
+    out.name = name;
+
+    /* 小名 */
+    var nick = raw.nick;
+    if(!nick){
+      nick = (name.length > 1) ? ('小' + name.slice(-1)) : pick(NICKS, rnd);
+    }
+    out.nick = nick;
+
+    /* 年龄 */
+    var ageNum = parseInt(raw.age, 10);
+    if(isNaN(ageNum)){
+      var guessAge = 0;
+      careers.forEach(function(c){ if(AGE_BY_CAREER[c]) guessAge = Math.max(guessAge, AGE_BY_CAREER[c]); });
+      if(!guessAge) guessAge = 22;
+      ageNum = guessAge;
+    }
+    out.age = raw.age || (ageNum + '岁');
+
+    /* 生日 */
+    var birthday = raw.birthday;
+    if(!birthday){
+      var mo = 1 + Math.floor(rnd()*12);
+      var da = 1 + Math.floor(rnd()*28);
+      birthday = mo + '月' + da + '日（' + zodiacOf(mo, da) + '）';
+    }
+    out.birthday = birthday;
+
+    /* 出生 */
+    var birth = raw.birth;
+    if(!birth){
+      birth = pick(CITIES, rnd) + '，老城区长大';
+    }
+    out.birth = birth;
+
+    /* 学历/职业 */
+    var jobs = careers.filter(function(c){ return DEGREES.indexOf(c) === -1; });
+    var degree = '';
+    careers.forEach(function(c){ if(DEGREES.indexOf(c) > -1 && !degree) degree = c; });
+    if(raw.career){
+      out.career = raw.career + '。' + pick(CAREER_TAIL, rnd);
+    } else if(jobs.length){
+      if(!degree) degree = defaultDegree(ageNum);
+      out.career = degree + ' · ' + jobs.join(' / ') + '。' + pick(CAREER_TAIL, rnd);
+    } else {
+      if(!degree) degree = defaultDegree(ageNum);
+      out.career = CAREER_LINE[degree] ? (CAREER_LINE[degree] + '。') : (degree + '，正在念书。');
+    }
+
+    /* 身高 */
+    var height = raw.height;
+    if(!height){
+      var h = 164;
+      bodyT.forEach(function(b){ if(HEIGHT_BY_BODY[b] && h === 164) h = HEIGHT_BY_BODY[b]; });
+      if(isM) h += 9;
+      height = h + ' cm';
+    }
+    out.height = height;
+
+    /* 体型 */
+    if(raw.body){
+      out.body = raw.body + '。' + pick(BODY_TAIL, rnd);
+    } else {
+      out.body = bodyShort(bodyT) + '。' + pick(BODY_TAIL, rnd);
+    }
+
+    /* 特征 */
+    if(raw.feature){
+      out.feature = raw.feature + '。' + pick(FEATURE_TAIL, rnd);
+    } else {
+      var featLines = featT.map(function(t){ return FEATURE[t] || t; });
+      out.feature = featLines.join('，') + '。' + pick(FEATURE_TAIL, rnd);
+    }
+
+    /* 体香 */
+    if(raw.scent){
+      out.scent = raw.scent + '。' + pick(SCENT_TAIL, rnd);
+    } else {
+      out.scent = scentShort(scentT) + '。' + pick(SCENT_TAIL, rnd);
+    }
+
+    /* 头发 */
+    if(raw.hair){
+      out.hair = raw.hair + '。' + pick(HAIR_TAIL, rnd);
+    } else {
+      out.hair = hairShort(hairT) + (hairT[1] ? '，有时也换成' + hairT[1] : '') + '。' + pick(HAIR_TAIL, rnd);
+    }
+
+    /* 眼睛 */
+    if(raw.eyes){
+      out.eyes = raw.eyes + '。' + pick(['眼神很直，看人的时候不太躲。','睁着和笑起来是两种样子。','眼型在照片里比本人更明显。'], rnd);
+    } else {
+      out.eyes = eyeShort(eyeT) + '。' + pick(['眼神很直，看人的时候不太躲。','睁着和笑起来是两种样子。','眼型在照片里比本人更明显。'], rnd);
+    }
+
+    /* 人格底色 */
+    if(raw.personality){
+      out.personality = raw.personality + '。' + pick(PERS_TAIL, rnd);
+    } else {
+      out.personality = persText(persT) + '。' + pick(PERS_TAIL, rnd);
+    }
+
+    /* 整体 */
+    var lookBits = ['头发是' + hairShort(hairT), '眼睛是' + eyeShort(eyeT), bodyShort(bodyT)].filter(Boolean).join('，');
+    if(raw.overall){
+      out.overall = raw.overall + '。' + (lookBits ? lookBits + '。' : '') + pick(OVERALL_TAIL, rnd);
+    } else {
+      var bits = [];
+      if(lookBits) bits.push(lookBits + '。');
+      bits.push(scentShort(scentT) + '。');
+      bits.push(persText(persT) + '。');
+      out.overall = bits.join('') + pick(OVERALL_TAIL, rnd);
+    }
+
+    /* 经历1 */
+    if(raw.exp1){
+      out.exp1 = raw.exp1 + '。' + pick([
+        '后来' + pr + '很少主动提起这段时间，但习惯都留了下来。',
+        '这段经历让' + pr + '比同龄人更早学会自己拿主意。',
+        '再往后的事，说起来就要顺很多。'
+      ], rnd);
+    } else {
+      var jobName = jobs[0] || '';
+      var major = MAJOR_BY_JOB[jobName] || '自己挑的那个专业';
+      var level = '';
+      if(degree === '海归' || degree === '海外留学') level = '海外';
+      else if(degree === '博士后') level = '博士后';
+      else if(degree === '研究生') level = '研究生';
+      else if(degree === '大学') level = '大学';
+      else if(degree === '高中') level = '高中';
+      else if(degree === '初中') level = '初中';
+      else if(degree === '小学') level = '小学';
+      else level = '大学';
+
+      if(level === '博士后'){
+        out.exp1 = '博士后在站那两年，生活被切成一段一段的实验。最忙的时候住在所里，衣服都在工位上换。出站那年，' + pr + '第一次觉得可以喘口气。';
+      } else if(level === '研究生'){
+        out.exp1 = '读研的三年几乎泡在实验室和图书馆之间，夜里靠便利店的关东煮撑过去。论文改到第七版才过，' + pr + '把那一版的打印稿留了下来。';
+      } else if(level === '海外'){
+        out.exp1 = '在国外的那几年学会了独自过冬，也学会做一人份的饭。刚去的第一年，' + pr + '把时差错着给家里打电话，后来就不打了。';
+      } else if(level === '大学'){
+        out.exp1 = '大学读的是' + major + '。大一还老老实实上课，大二开始一个人往外跑，那几年学会了坐夜车、认路，也学会了照顾自己。';
+      } else if(level === '高中'){
+        out.exp1 = '高中在寄宿学校，晚自习后偷偷在走廊尽头打电话。成绩不算拔尖，但因为' + persT[0] + '，老师都记得' + pr + '。';
+      } else if(level === '初中'){
+        out.exp1 = '初中转过一次学，新学校的第一周几乎没说话。后来是同桌先递过来的橡皮，让' + pr + '慢慢松下来。';
+      } else {
+        out.exp1 = '小时候住在外婆家，夏天在院子里写作业，写完就等着谁回家。那几年的记忆都很亮。';
+      }
+    }
+
+    /* 嗜好 */
+    if(raw.hobby){
+      out.hobby = raw.hobby + '。' + pick(HOBBY_TAIL, rnd);
+    } else {
+      out.hobby = habits.join('、') + '。' + pick(HOBBY_TAIL, rnd);
+    }
+
+    /* 恋爱经历 */
+    if(raw.love){
+      out.love = raw.love + '。' + pick(LOVE_TAIL, rnd);
+    } else if(ageNum < 18){
+      out.love = '还没有认真谈过。有过一两次没说出口的喜欢，最后都停在了心里。';
+    } else if(ageNum < 25){
+      out.love = '谈过一次，不算长。分开的时候两个人都很平静，现在还能正常说话。';
+    } else if(ageNum < 31){
+      out.love = '谈过两段。第一段是学生时代，第二段结束得有些仓促，之后花了很久才缓过来。';
+    } else {
+      out.love = '谈过几段，都不算遗憾。现在更清楚自己要什么，也更挑。';
+    }
+
+    /* 异性关系 */
+    if(raw.opposite){
+      out.opposite = raw.opposite + '。' + pick(OPP_TAIL, rnd);
+    } else {
+      out.opposite = oppText(persT, pr, rnd) + '。' + pick(OPP_TAIL, rnd);
+    }
+
+    /* 手机 */
+    var phone = raw.phone;
+    if(!phone){
+      var d = function(){ return Math.floor(rnd()*10); };
+      phone = '1' + pick(['3','5','7','8','9'], rnd) + d() + ' ' + d() + d() + d() + d() + ' ' + d() + d() + d() + d();
+    }
+    out.phone = phone;
+
+    /* 日常着装风格 */
+    if(raw.style){
+      out.style = raw.style + '。' + pick(STYLE_TAIL, rnd);
+    } else {
+      out.style = styleT.join('与') + '为主。' + pick(STYLE_TAIL, rnd);
+    }
+
+    /* 喜欢的装饰元素 */
+    if(raw.ornament){
+      out.ornament = raw.ornament + '。' + pick(ORN_TAIL, rnd);
+    } else {
+      var ornLines = ornT.map(function(t){ return ORN[t] || ('常戴' + t); });
+      out.ornament = ornLines.join('，') + '。' + pick(ORN_TAIL, rnd);
+    }
+
+    /* 微信名 */
+    var wechat = raw.wechat;
+    if(!wechat){
+      var hb = '';
+      habits.forEach(function(h){ if(!hb && h.indexOf('喜欢') !== 0 && h.length <= 4) hb = h; });
+      wechat = hb ? (nick + '在' + hb) : (nick + '的日常');
+    }
+    out.wechat = wechat;
+
+    /* 配角 */
+    out.side = buildSide(raw.side, rnd, pr, ageNum, name);
+
+    return out;
+  }
+
+  /* SECTION: side characters */
+  function buildSide(rawText, rnd, pr, ageNum, mainName){
+    var text = (rawText || '').trim();
+    var lines = text ? text.split(/\r?\n+/).map(function(s){ return s.trim(); }).filter(Boolean) : [];
+    var list = [];
+    var used = {};
+    used[mainName] = true;
+
+    var REL_WORDS = ['哥哥','姐姐','弟弟','妹妹','爸爸','妈妈','叔叔','阿姨','表哥','表姐','堂哥','堂姐','发小','闺蜜',
+      '室友','同桌','同学','同事','上司','老板','搭档','邻居','青梅竹马','竹马','天降','暗恋对象','前任','师父','徒弟',
+      '学长','学姐','学弟','学妹','男友','女友','未婚夫','未婚妻'];
+
+    var usedGiven = {};
+    function genName(gender){
+      for(var i=0;i<30;i++){
+        var given = (gender === '男') ? pick(GIVEN_M, rnd) : pick(GIVEN_F, rnd);
+        var nm = pick(SURNAMES, rnd) + given;
+        if(!used[nm] && !usedGiven[given]){ used[nm] = true; usedGiven[given] = true; return nm; }
+      }
+      return '无名';
+    }
+
+    function fill(rec){
+      if(!rec.gender) rec.gender = guessGender((rec.rel || '') + (rec.desc || '')) || (rnd() < 0.5 ? '女' : '男');
+      if(!rec.age){
+        var off = pick([-7,-5,-3,-2,-1,1,2,3,5,7], rnd);
+        rec.age = Math.max(6, ageNum + off) + '岁';
+      }
+      if(!rec.name) rec.name = genName(rec.gender);
+      if(!rec.rel) rec.rel = pick(REL_POOL, rnd);
+      if(!rec.desc){
+        rec.desc = pick(SIDE_LOOK, rnd) + '；' + pick(SIDE_CHAR, rnd);
+      } else {
+        if(!/[。！？…]$/.test(rec.desc)) rec.desc += '。';
+        rec.desc += pick(['和' + pr + '相处时，多半就是这个样子。','这段关系一直没怎么变过。','说起来不算特别，但一直没断过联系。'], rnd);
+      }
+      return rec;
+    }
+
+    function parseLine(line){
+      var rec = {};
+      var extra = [];
+      var cleaned = line.replace(/^(?:配角\s*[一二三四五六七八九十\d]*[\s:：、.\-]*|[\-—•·]\s*|\d+[.、]\s*)/, '');
+      var keys = ['与主角关系\/身份','与主角关系','外貌与性格简述','外貌与性格','姓名','名字','年龄','性别','关系','身份','外貌','性格'];
+      var keyMap = {
+        '姓名':'name','名字':'name','年龄':'age','性别':'gender',
+        '关系':'rel','身份':'rel','与主角关系':'rel','与主角关系/身份':'rel',
+        '外貌':'desc','性格':'desc','外貌与性格':'desc','外貌与性格简述':'desc'
+      };
+      var shortKeys = { name:1, age:1, gender:1, rel:1 };
+      var re = new RegExp('(' + keys.join('|') + ')\\s*[:：]', 'g');
+      var marks = [];
+      var mm;
+      while((mm = re.exec(cleaned))){ marks.push({ k: mm[1], start: mm.index, end: re.lastIndex }); }
+
+      var rest = cleaned;
+      if(marks.length){
+        rest = cleaned.slice(0, marks[0].start);
+        marks.forEach(function(mk, i){
+          var stop = (i + 1 < marks.length) ? marks[i+1].start : cleaned.length;
+          var v = cleaned.slice(mk.end, stop).replace(/[，,；;、\s]+$/, '').trim();
+          var field = keyMap[mk.k];
+          if(!v || !field) return;
+          if(shortKeys[field]){
+            var parts = v.split(/[，,]/).map(function(x){ return x.trim(); }).filter(Boolean);
+            if(!rec[field] && parts.length) rec[field] = parts[0];
+            parts.slice(1).forEach(function(x){ extra.push(x); });
+          } else if(!rec[field]){
+            rec[field] = v;
+          } else {
+            extra.push(v);
+          }
+        });
+      }
+
+      var segs = rest.split(/[，,；;]/).map(function(x){ return x.trim(); }).filter(Boolean);
+      segs.forEach(function(seg){
+        if(/^(和|与)?(主角)?(的)?$/.test(seg) || seg === '主角') return;
+        var ageHit = seg.match(/^(\d{1,3})\s*岁$/);
+        if(ageHit){ if(!rec.age) rec.age = ageHit[1] + '岁'; return; }
+        ageHit = seg.match(/(\d{1,3})\s*岁/);
+        if(ageHit && !rec.age){
+          rec.age = ageHit[1] + '岁';
+          seg = seg.replace(ageHit[0], '').replace(/^[，,、\s]+|[，,、\s]+$/g, '');
+          if(!seg){ return; }
+        }
+        if(['男','女','cuntboy','双性男','futa女'].indexOf(seg) > -1){
+          if(!rec.gender) rec.gender = seg;
+          return;
+        }
+        if(REL_WORDS.indexOf(seg) > -1){
+          if(!rec.rel) rec.rel = seg;
+          else if(rec.rel.indexOf(seg) === -1) rec.rel = seg + '／' + rec.rel;
+          return;
+        }
+        if(!rec.name && seg.length >= 2 && seg.length <= 4 && /^[\u4e00-\u9fa5]+$/.test(seg) && seg.indexOf('主角') === -1 && seg !== '性格'){
+          rec.name = seg;
+          return;
+        }
+        extra.push(seg);
+      });
+
+      var desc = extra.join('，').trim();
+      if(desc) rec.desc = rec.desc ? (rec.desc + '，' + desc) : desc;
+      return rec;
+    }
+
+    lines.forEach(function(line){ if(line) list.push(parseLine(line)); });
+
+    if(!list.length){
+      list = [{ rel: '发小' }, { rel: '同事' }];
+    }
+
+    var outList = [];
+    list.forEach(function(rec){ outList.push(fill(rec)); });
+    return outList;
+  }
+
+  /* SECTION: result render */
+  var SHEET = [
+    { title:'基础信息', rows: [['性别','gender'],['姓名','name'],['小名','nick'],['年龄','age'],['生日','birthday'],['嗜好','hobby'],['出生','birth'],['学历/职业','career'],['整体','overall'],['经历1','exp1']] },
+    { title:'身体', rows: [['身高','height'],['体型','body'],['特征','feature'],['体香','scent'],['头发','hair'],['眼睛','eyes']] },
+    { title:'性格与恋爱', rows: [['人格底色','personality'],['恋爱经历','love'],['异性关系','opposite']] },
+    { title:'其他', rows: [['手机','phone'],['日常着装风格','style'],['喜欢的装饰元素','ornament'],['微信名','wechat']] }
+  ];
+
+  var lastData = null;
+
+  function renderResult(d){
+    $('#resName').textContent = d.name;
+
+    var subBits = [];
+    if(d.gender) subBits.push(d.gender);
+    if(d.age) subBits.push(d.age);
+    if(d.name) subBits.push('—— ' + d.nick);
+    $('#resSub').textContent = subBits.join(' · ');
+
+    var body = $('#resultBody');
+    body.textContent = '';
+
+    SHEET.forEach(function(sec){
+      var h = document.createElement('h3');
+      h.className = 'res-section';
+      h.textContent = sec.title;
+      body.appendChild(h);
+
+      sec.rows.forEach(function(row){
+        var label = row[0], key = row[1];
+        if(key === 'gender' && !d.gender) return;
+        var rowEl = document.createElement('div');
+        rowEl.className = 'res-row';
+        var l = document.createElement('div');
+        l.className = 'res-label';
+        l.textContent = label;
+        var v = document.createElement('div');
+        v.className = 'res-value';
+        v.textContent = d[key] || '—';
+        rowEl.appendChild(l);
+        rowEl.appendChild(v);
+        body.appendChild(rowEl);
+      });
+    });
+
+    var sideList = $('#sideList');
+    sideList.textContent = '';
+    var titleEl = $('#resSideTitle');
+    if(d.side && d.side.length){
+      if(titleEl) titleEl.style.display = '';
+      d.side.forEach(function(s, idx){
+        var card = document.createElement('div');
+        card.className = 'side-card';
+
+        var nm = document.createElement('h4');
+        nm.className = 'side-name';
+        nm.textContent = (idx + 1) + '. ' + s.name;
+        card.appendChild(nm);
+
+        var pairs = [['年龄', s.age], ['性别', s.gender], ['与主角关系/身份', s.rel], ['外貌与性格简述', s.desc]];
+        pairs.forEach(function(p){
+          var row = document.createElement('div');
+          row.className = 'side-row';
+          var l = document.createElement('div');
+          l.className = 'side-label';
+          l.textContent = p[0] + '：';
+          var v = document.createElement('div');
+          v.className = 'side-value';
+          v.textContent = p[1];
+          row.appendChild(l);
+          row.appendChild(v);
+          card.appendChild(row);
+        });
+        sideList.appendChild(card);
+      });
+    } else if(titleEl){
+      titleEl.style.display = 'none';
+    }
+  }
+
+  function buildResultText(d){
+    var lines = [];
+    lines.push('『 人设档案 』');
+    if(d.name) lines.push('—— ' + d.name + (d.nick ? '（' + d.nick + '）' : ''));
+    lines.push('');
+
+    SHEET.forEach(function(sec){
+      lines.push('【' + sec.title + '】');
+      sec.rows.forEach(function(row){
+        var label = row[0], key = row[1];
+        if(key === 'gender' && !d.gender) return;
+        lines.push(label + '：' + (d[key] || '—'));
+      });
+      lines.push('');
+    });
+
+    if(d.side && d.side.length){
+      lines.push('【其他配角】');
+      d.side.forEach(function(s, i){
+        lines.push((i + 1) + '. 姓名：' + s.name);
+        lines.push('   年龄：' + s.age);
+        lines.push('   性别：' + s.gender);
+        lines.push('   与主角关系/身份：' + s.rel);
+        lines.push('   外貌与性格简述：' + s.desc);
+        lines.push('');
+      });
+    }
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  $('#generateBtn').addEventListener('click', function(){
+    var raw = collectForm();
+    var data = buildProfile(raw);
+    lastData = data;
+    renderResult(data);
+    go('screen-result');
+  });
+
+  $('#copyResultBtn').addEventListener('click', function(){
+    if(!lastData){ toast('还没有生成内容'); return; }
+    copyText(buildResultText(lastData), '已复制整份人设');
+  });
+
+  /* SECTION: navigation */
+  $$('[data-go]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = btn.dataset.go;
+      if(target === 'screen-gen') prefillFromSelf();
+      go(target);
+    });
+  });
+
+  $('#landingCard').addEventListener('click', function(){ go('screen-menu'); });
+
+  /* SECTION: init */
+  renderNav();
+  renderTags();
+  if(selected.gender && selected.gender[0]) state.gender = selected.gender[0];
+  updateGenderChip();
+
+})();
+</script>
+</body>
+</html>
